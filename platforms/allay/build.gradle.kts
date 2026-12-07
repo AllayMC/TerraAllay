@@ -92,31 +92,28 @@ tasks.processResources {
     }
 }
 
-val runServer = tasks.register<JavaExec>("runServer") {
+tasks.register<JavaExec>("runServer") {
     group = "allay"
     description = "Runs an Allay server with the Terra plugin installed."
-    dependsOn("shadowJar")
 
+    val shadowJar = tasks.named<ShadowJar>("shadowJar")
+    val shadowJarFile = shadowJar.flatMap { it.archiveFile }
     val runDir = layout.projectDirectory.dir("run").asFile
+
+    dependsOn(shadowJar)
     workingDir = runDir
     classpath(allayServer)
     mainClass.set("org.allaymc.server.Allay")
     standardInput = System.`in`
     jvmArgs("-Dfile.encoding=UTF-8", "-Xms8G", "-Xmx8G", "-XX:+UseZGC")
-}
 
-gradle.projectsEvaluated {
-    val shadowJarFile = tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile }
-    runServer.configure {
-        val runDir = layout.projectDirectory.dir("run").asFile
-        doFirst {
-            val pluginsDir = runDir.resolve("plugins")
-            pluginsDir.mkdirs()
-            pluginsDir.listFiles { file ->
-                file.name.startsWith("Terra-allay-") && file.name.endsWith(".jar")
-            }?.forEach { it.delete() }
-            val jarFile = shadowJarFile.get().asFile
-            jarFile.copyTo(pluginsDir.resolve(jarFile.name), overwrite = true)
-        }
+    doFirst {
+        val pluginsDir = runDir.resolve("plugins")
+        pluginsDir.mkdirs()
+        pluginsDir.listFiles { file ->
+            file.name.startsWith("Terra-allay-") && file.name.endsWith(".jar")
+        }?.forEach { it.delete() }
+        val jarFile = shadowJarFile.get().asFile
+        jarFile.copyTo(pluginsDir.resolve(jarFile.name), overwrite = true)
     }
 }
